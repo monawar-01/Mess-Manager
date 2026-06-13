@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mess Manager Pro</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f4f8;--card:#fff;--border:#e2e8f0;--text:#1a202c;--muted:#718096;
+  --primary:#3b82f6;--pd:#2563eb;--success:#16a34a;--danger:#dc2626;--warn:#d97706;
+  --sbg:#f0fdf4;--dbg:#fef2f2;--wbg:#fffbeb;--r:10px;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.topbar{background:var(--primary);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;gap:8px}
+.topbar h1{font-size:17px;font-weight:700;white-space:nowrap}
+.topbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.month-badge{font-size:12px;background:rgba(255,255,255,.2);padding:4px 10px;border-radius:20px;font-weight:600;white-space:nowrap}
+.tabs{display:flex;background:var(--card);border-bottom:1px solid var(--border);overflow-x:auto;position:sticky;top:49px;z-index:99}
+.tab{padding:11px 16px;font-size:13px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.page{display:none;padding:14px;max-width:1200px;margin:auto}
+.page.active{display:block}
+.card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:16px;margin-bottom:14px}
+.card-title{font-size:14px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px}
+.stat-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.stat-val{font-size:20px;font-weight:700}
+.green{color:var(--success)}.red{color:var(--danger)}.blue{color:var(--primary)}.warn{color:var(--warn)}
+label.lbl{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+input[type=text],input[type=number],input[type=date],select{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--text);outline:none;background:var(--card)}
+input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(59,130,246,.1)}
+.btn{padding:8px 14px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:none;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--pd)}
+.btn-success{background:var(--success);color:#fff}
+.btn-danger-o{background:transparent;color:var(--danger);border:1px solid var(--border)}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}.btn-ghost:hover{background:var(--bg)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px}
+.bg{background:var(--sbg);color:var(--success)}.br{background:var(--dbg);color:var(--danger)}.bb{background:#eff6ff;color:var(--primary)}.bw{background:var(--wbg);color:var(--warn)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1a202c;color:#fff;padding:9px 18px;border-radius:10px;font-size:13px;font-weight:500;display:none;align-items:center;gap:6px;z-index:999;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.empty{text-align:center;padding:32px 16px;color:var(--muted);font-size:13px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:center;justify-content:center}
+.modal{background:var(--card);border-radius:14px;padding:22px;max-width:340px;width:90%;text-align:center}
+.modal h3{font-size:16px;font-weight:700;margin-bottom:8px}
+.modal p{font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.6}
+.form-g{display:grid;gap:10px;margin-bottom:10px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+/* MEAL SHEET */
+.sheet-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.sheet{border-collapse:collapse;font-size:12px;min-width:max-content}
+.sheet th,.sheet td{border:1px solid var(--border);text-align:center;padding:0}
+.sheet .sh-head{background:#1e3a5f;color:#fff;font-size:11px;font-weight:700;padding:6px 8px;white-space:nowrap}
+.sheet .sh-name{background:#f8fafc;font-weight:700;font-size:13px;padding:8px 12px;text-align:left;white-space:nowrap;position:sticky;left:0;z-index:2;border-right:2px solid var(--border)}
+.sheet .sh-date-head{background:#1e3a5f;color:#fff;font-weight:700;padding:5px 4px;min-width:54px}
+.sheet .sh-sub{background:#2d5a8e;color:#dbeafe;font-size:10px;font-weight:600;padding:3px 2px;width:27px}
+.sheet td.cell{padding:2px;width:28px}
+.sheet td.cell input{width:28px;height:30px;border:none;text-align:center;font-size:13px;font-weight:600;background:transparent;padding:0;border-radius:0;color:var(--text)}
+.sheet td.cell input:focus{background:#eff6ff;outline:none}
+.sheet td.cell input.has-val{background:#f0fdf4}
+.sheet .sh-total{background:#fef9c3;font-weight:700;padding:6px 8px;font-size:13px}
+.sheet .sh-cost{background:#fde68a;font-weight:700;padding:6px 8px;font-size:13px;color:#92400e}
+.sheet .sh-bal-pos{background:#dcfce7;font-weight:700;padding:6px 8px;color:#166534}
+.sheet .sh-bal-neg{background:#fee2e2;font-weight:700;padding:6px 8px;color:#991b1b}
+.sheet .sh-rate{background:#dbeafe;font-weight:700;padding:6px 8px;color:#1e40af}
+.sh-section-head{background:#0f2d4a;color:#93c5fd;font-size:10px;font-weight:700;padding:4px 8px;letter-spacing:.5px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-bottom:10px}
+.legend span{display:flex;align-items:center;gap:4px}
+.legend .dot{width:10px;height:10px;border-radius:2px}
+.item-row{display:grid;grid-template-columns:1fr 100px 32px;gap:6px;align-items:center;margin-bottom:6px}
+.del-icon{background:none;border:none;cursor:pointer;color:#ccc;font-size:16px;padding:4px;border-radius:4px;width:32px;height:32px;display:flex;align-items:center;justify-content:center}
+.del-icon:hover{color:var(--danger);background:var(--dbg)}
+.divider{height:1px;background:var(--border);margin:10px 0}
+table.simple{width:100%;border-collapse:collapse;font-size:13px}
+table.simple th{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;padding:7px 10px;border-bottom:1px solid var(--border);text-align:left}
+table.simple td{padding:9px 10px;border-bottom:1px solid #f7f8fa;vertical-align:middle}
+table.simple tr:last-child td{border-bottom:none}
+table.simple tr:hover td{background:#fafbff}
+@media(max-width:600px){.g2,.g3{grid-template-columns:1fr}.page{padding:10px}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>🍛 Mess Manager</h1>
+  <div class="topbar-right">
+    <span class="month-badge" id="month-label"></span>
+    <button class="btn btn-sm" style="background:rgba(255,255,255,.2);color:#fff;border:none" onclick="showNewMonth()">🔄 New Month</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="gotoTab('sheet')">📊 Meal Sheet</div>
+  <div class="tab" onclick="gotoTab('bazaar')">🛒 Bazaar</div>
+  <div class="tab" onclick="gotoTab('deposit')">💰 Deposit</div>
+  <div class="tab" onclick="gotoTab('summary')">🧾 Summary</div>
+  <div class="tab" onclick="gotoTab('members')">👥 Members</div>
+</div>
+
+<!-- MEAL SHEET TAB -->
+<div class="page active" id="page-sheet">
+  <div class="card">
+    <div class="card-title">
+      <span>📊 Monthly Meal Sheet</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <select id="sheet-month-sel" style="width:auto;padding:6px 8px;font-size:12px" onchange="renderSheet()"></select>
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV()">⬇ Export</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><div class="dot" style="background:#f0fdf4;border:1px solid #86efac"></div> Meal entered</span>
+      <span><div class="dot" style="background:#fef9c3;border:1px solid #fde047"></div> Total meals</span>
+      <span><div class="dot" style="background:#fde68a;border:1px solid #fbbf24"></div> Cost (Tk)</span>
+      <span><div class="dot" style="background:#dcfce7;border:1px solid #86efac"></div> Will get back</span>
+      <span><div class="dot" style="background:#fee2e2;border:1px solid #fca5a5"></div> Needs to pay</span>
+    </div>
+    <div class="sheet-wrap" id="sheet-container"></div>
+  </div>
+</div>
+
+<!-- BAZAAR TAB -->
+<div class="page" id="page-bazaar">
+  <div class="card">
+    <div class="card-title"><span>🛒 Add Bazaar Entry</span></div>
+    <div class="form-g g2">
+      <div><label class="lbl">Date</label><input type="date" id="baz-date"></div>
+      <div><label class="lbl">Meal time</label>
+        <select id="baz-time"><option value="lunch">দুপুর (Lunch)</option><option value="dinner">রাত (Dinner)</option></select>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px">🛒 Items</div>
+    <div id="baz-items"></div>
+    <button class="btn btn-ghost btn-sm" onclick="addBazItem()" style="margin-bottom:10px">+ Add item</button>
+    <div class="divider"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:13px;font-weight:700;color:var(--muted)">Total cost</span>
+      <span style="font-size:22px;font-weight:700;color:var(--primary)" id="baz-total">৳ 0</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveBazaar()">✓ Save Entry</button>
+      <button class="btn btn-ghost" onclick="clearBazForm()">✕ Clear</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span>📋 Bazaar History</span></div>
+    <div id="baz-history"></div>
+  </div>
+</div>
+
+<!-- DEPOSIT TAB -->
+<div class="page" id="page-deposit">
+  <div class="card">
+    <div class="card-title"><span>💰 Add Deposit</span></div>
+    <div class="form-g g3">
+      <div><label class="lbl">Member</label><select id="dep-mem"></select></div>
+      <div><label class="lbl">Amount (Tk)</label><input type="number" id="dep-amt" placeholder="3000" min="0"></div>
+      <div><label class="lbl">Date</label><input type="date" id="dep-date"></div>
+    </div>
+    <div class="form-g"><div><label class="lbl">Note (optional)</label><input type="text" id="dep-note" placeholder="Monthly contribution"></div></div>
+    <div class="btn-row"><button class="btn btn-success" onclick="saveDeposit()">✓ Add Deposit</button></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span>📋 Deposit History</span></div>
+    <div id="dep-history"></div>
+  </div>
+</div>
+
+<!-- SUMMARY TAB -->
+<div class="page" id="page-summary">
+  <div class="stats-grid" id="sum-stats"></div>
+  <div class="card">
+    <div class="card-title"><span>🧾 Individual Summary</span></div>
+    <div id="sum-individual"></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span>💸 Who pays whom?</span></div>
+    <div id="sum-settle"></div>
+  </div>
+</div>
+
+<!-- MEMBERS TAB -->
+<div class="page" id="page-members">
+  <div class="card">
+    <div class="card-title"><span>➕ Add Member</span></div>
+    <div class="form-g g2">
+      <div><label class="lbl">Name</label><input type="text" id="mem-name" placeholder="e.g. Rahim"></div>
+      <div><label class="lbl">Phone (optional)</label><input type="text" id="mem-phone" placeholder="017..."></div>
+    </div>
+    <div class="btn-row"><button class="btn btn-primary" onclick="addMember()">✓ Add Member</button></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span>👥 Members</span></div>
+    <div id="mem-list"></div>
+  </div>
+</div>
+
+<!-- New Month Modal -->
+<div class="overlay" id="nm-overlay">
+  <div class="modal">
+    <h3>🔄 Start New Month?</h3>
+    <p>Current month's meal sheet, bazaar & deposit data will be cleared. Members will stay.</p>
+    <div class="btn-row" style="justify-content:center">
+      <button class="btn btn-ghost" onclick="closeModal('nm-overlay')">Cancel</button>
+      <button class="btn btn-danger-o" onclick="doNewMonth()">Yes, Start New Month</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== STATE ==========
+let S = load();
+
+function fresh(monthKey){
+  return { members:[], meals:{}, bazaar:[], deposits:[], monthKey: monthKey||mkKey() };
+}
+function mkKey(){ const n=new Date(); return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0'); }
+function mkLabel(k){ if(!k)return ''; const [y,m]=k.split('-'); return new Date(y,m-1,1).toLocaleString('default',{month:'long',year:'numeric'}); }
+
+function load(){
+  try{ const r=localStorage.getItem('mess2'); return r?JSON.parse(r):fresh(); }catch(e){ return fresh(); }
+}
+function save(){ localStorage.setItem('mess2',JSON.stringify(S)); }
+
+function daysInMonth(k){
+  if(!k)return 30;
+  const [y,m]=k.split('-');
+  return new Date(y,m,0).getDate();
+}
+function todayStr(){ return new Date().toISOString().split('T')[0]; }
+function fmtDate(d){ if(!d)return ''; return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short'}); }
+
+// ========== TABS ==========
+function gotoTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['sheet','bazaar','deposit','summary','members'][i]===name));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(name==='sheet') renderSheet();
+  if(name==='bazaar') renderBazPage();
+  if(name==='deposit') renderDepPage();
+  if(name==='summary') renderSummary();
+  if(name==='members') renderMembers();
+}
+
+function toast(msg,dur=2600){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.style.display='flex';
+  clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none',dur);
+}
+function closeModal(id){ document.getElementById(id).style.display='none'; }
+
+// ========== MONTH LABEL ==========
+function updateMonthLabel(){ document.getElementById('month-label').textContent=mkLabel(S.monthKey)||''; }
+
+// ========== MEMBERS ==========
+function addMember(){
+  const name=document.getElementById('mem-name').value.trim();
+  if(!name){toast('⚠️ Enter a name');return;}
+  if(S.members.find(m=>m.name.toLowerCase()===name.toLowerCase())){toast('⚠️ Already exists');return;}
+  S.members.push({id:Date.now(),name,phone:document.getElementById('mem-phone').value.trim()});
+  save(); renderMembers(); renderSheet();
+  document.getElementById('mem-name').value='';
+  document.getElementById('mem-phone').value='';
+  toast('✓ Member added');
+}
+function delMember(id){
+  S.members=S.members.filter(m=>m.id!==id);
+  save(); renderMembers(); renderSheet();
+  toast('Member removed');
+}
+function renderMembers(){
+  const el=document.getElementById('mem-list');
+  if(!S.members.length){el.innerHTML='<div class="empty">No members yet.</div>';return;}
+  let h='<table class="simple"><thead><tr><th>Name</th><th>Phone</th><th>Total Deposit</th><th></th></tr></thead><tbody>';
+  S.members.forEach(m=>{
+    const dep=S.deposits.filter(d=>d.mid===m.id).reduce((a,d)=>a+d.amt,0);
+    h+=`<tr><td><b>${m.name}</b></td><td style="color:var(--muted)">${m.phone||'—'}</td><td><span class="badge bb">৳${dep}</span></td>
+    <td><button class="btn btn-ghost btn-sm" style="color:var(--danger);border:none" onclick="delMember(${m.id})">✕</button></td></tr>`;
+  });
+  h+='</tbody></table>'; el.innerHTML=h;
+  // update selects
+  const ds=document.getElementById('dep-mem');
+  if(ds) ds.innerHTML=S.members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+}
+
+// ========== MEAL SHEET ==========
+function mKey(day,time){ return `${S.monthKey}-${String(day).padStart(2,'0')}-${time}`; }
+
+function getMealVal(memberId,day,time){
+  const k=mKey(day,time);
+  if(!S.meals[k]) return 0;
+  return S.meals[k][memberId]||0;
+}
+
+function setMealVal(memberId,day,time,val){
+  const k=mKey(day,time);
+  if(!S.meals[k]) S.meals[k]={};
+  S.meals[k][memberId]=val;
+  save();
+}
+
+function buildSheetMonthSel(){
+  const sel=document.getElementById('sheet-month-sel');
+  // collect all keys that have data
+  const allKeys=new Set([S.monthKey]);
+  Object.keys(S.meals).forEach(k=>{ const p=k.split('-'); allKeys.add(p[0]+'-'+p[1]); });
+  const sorted=[...allKeys].sort((a,b)=>b.localeCompare(a));
+  sel.innerHTML=sorted.map(k=>`<option value="${k}"${k===S.monthKey?'selected':''}>${mkLabel(k)}</option>`).join('');
+}
+
+function renderSheet(){
+  buildSheetMonthSel();
+  const monthKey=document.getElementById('sheet-month-sel').value||S.monthKey;
+  const days=daysInMonth(monthKey);
+  if(!S.members.length){
+    document.getElementById('sheet-container').innerHTML='<div class="empty">👥 Add members first from the Members tab.</div>';
+    return;
+  }
+
+  // Build bazaar totals per day-time for meal rate calc
+  const bazByDayTime={};
+  S.bazaar.forEach(b=>{
+    if(!b.date.startsWith(monthKey)) return;
+    const day=parseInt(b.date.split('-')[2]);
+    const k2=`${day}-${b.time}`;
+    bazByDayTime[k2]=(bazByDayTime[k2]||0)+b.total;
+  });
+
+  // Pre-compute total meals eaten per day-time slot
+  const slotMeals={};
+  for(let d=1;d<=days;d++){
+    ['lunch','dinner'].forEach(t=>{
+      let tot=0;
+      S.members.forEach(m=>{ tot+=getMealValForMonth(m.id,monthKey,d,t); });
+      slotMeals[`${d}-${t}`]=tot;
+    });
+  }
+
+  // Compute per-member data
+  const memberData={};
+  S.members.forEach(m=>{
+    memberData[m.id]={ lunchMeals:0, dinnerMeals:0, totalMeals:0, expense:0, deposit:0 };
+  });
+
+  for(let d=1;d<=days;d++){
+    ['lunch','dinner'].forEach(t=>{
+      const cost=bazByDayTime[`${d}-${t}`]||0;
+      const slotTotal=slotMeals[`${d}-${t}`];
+      const rate=slotTotal>0?cost/slotTotal:0;
+      S.members.forEach(m=>{
+        const v=getMealValForMonth(m.id,monthKey,d,t);
+        if(t==='lunch') memberData[m.id].lunchMeals+=v;
+        else memberData[m.id].dinnerMeals+=v;
+        memberData[m.id].totalMeals+=v;
+        memberData[m.id].expense+=v*rate;
+      });
+    });
+  }
+  S.members.forEach(m=>{
+    memberData[m.id].deposit=S.deposits.filter(d=>d.mid===m.id).reduce((a,d)=>a+d.amt,0);
+    memberData[m.id].balance=memberData[m.id].deposit-memberData[m.id].expense;
+  });
+
+  const totalMealsAll=S.members.reduce((a,m)=>a+memberData[m.id].totalMeals,0);
+  const totalCostAll=S.bazaar.filter(b=>b.date.startsWith(monthKey)).reduce((a,b)=>a+b.total,0);
+  const overallRate=totalMealsAll>0?totalCostAll/totalMealsAll:0;
+
+  // Build table HTML
+  let h=`<table class="sheet"><thead>`;
+  // Row 1: Date headers spanning L+D
+  h+=`<tr><th class="sh-head" rowspan="2" style="text-align:left;padding:6px 12px;position:sticky;left:0;z-index:3;min-width:100px">Member</th>`;
+  for(let d=1;d<=days;d++){
+    const dd=new Date(monthKey+'-'+String(d).padStart(2,'0')+'T00:00:00');
+    const dayName=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dd.getDay()];
+    const isFri=dd.getDay()===5;
+    h+=`<th class="sh-date-head" colspan="2" style="${isFri?'background:#1a4a6e':''}">${d}<br><span style="font-size:9px;font-weight:400">${dayName}</span></th>`;
+  }
+  h+=`<th class="sh-head" rowspan="2" style="min-width:50px">দুপুর</th>
+      <th class="sh-head" rowspan="2" style="min-width:50px">রাত</th>
+      <th class="sh-head" rowspan="2" style="min-width:60px">Total<br>Meal</th>
+      <th class="sh-head" rowspan="2" style="min-width:70px">Expense<br>(Tk)</th>
+      <th class="sh-head" rowspan="2" style="min-width:70px">Deposit<br>(Tk)</th>
+      <th class="sh-head" rowspan="2" style="min-width:70px">Balance<br>(Tk)</th></tr>`;
+  // Row 2: L/D sub-headers
+  h+=`<tr>`;
+  for(let d=1;d<=days;d++){
+    h+=`<th class="sh-sub">L</th><th class="sh-sub">D</th>`;
+  }
+  h+=`</tr></thead><tbody>`;
+
+  // Member rows
+  S.members.forEach(m=>{
+    const md=memberData[m.id];
+    const balClass=md.balance>=0?'sh-bal-pos':'sh-bal-neg';
+    h+=`<tr><td class="sh-name">${m.name}</td>`;
+    for(let d=1;d<=days;d++){
+      ['lunch','dinner'].forEach(t=>{
+        const v=getMealValForMonth(m.id,monthKey,d,t);
+        h+=`<td class="cell"><input type="number" min="0" max="9" value="${v||''}" 
+          class="${v?'has-val':''}"
+          onchange="onMealChange(this,${m.id},${d},'${t}','${monthKey}')" 
+          onfocus="this.select()"
+          style="color:${v?'var(--success)':'var(--text)'}"></td>`;
+      });
+    }
+    h+=`<td class="sh-total">${md.lunchMeals}</td>
+        <td class="sh-total">${md.dinnerMeals}</td>
+        <td class="sh-total">${md.totalMeals}</td>
+        <td class="sh-cost">৳${md.expense.toFixed(0)}</td>
+        <td class="sh-cost">৳${md.deposit}</td>
+        <td class="${balClass}">${md.balance>=0?'+':''}৳${md.balance.toFixed(0)}</td></tr>`;
+  });
+
+  // Totals row
+  h+=`<tr style="background:#f1f5f9">
+    <td class="sh-name" style="font-weight:700;font-size:12px">TOTAL</td>`;
+  for(let d=1;d<=days;d++){
+    ['lunch','dinner'].forEach(t=>{
+      const tot=S.members.reduce((a,m)=>a+getMealValForMonth(m.id,monthKey,d,t),0);
+      h+=`<td style="padding:5px 2px;text-align:center;font-size:11px;font-weight:700;background:#fef9c3;color:#92400e">${tot||''}</td>`;
+    });
+  }
+  const tL=S.members.reduce((a,m)=>a+memberData[m.id].lunchMeals,0);
+  const tD=S.members.reduce((a,m)=>a+memberData[m.id].dinnerMeals,0);
+  const totalDep=S.members.reduce((a,m)=>a+memberData[m.id].deposit,0);
+  h+=`<td class="sh-total">${tL}</td><td class="sh-total">${tD}</td><td class="sh-total">${totalMealsAll}</td>
+      <td class="sh-cost">৳${totalCostAll.toFixed(0)}</td>
+      <td class="sh-cost">৳${totalDep}</td>
+      <td class="sh-rate">Rate: ৳${overallRate.toFixed(1)}</td></tr>`;
+
+  h+=`</tbody></table>`;
+  document.getElementById('sheet-container').innerHTML=h;
+}
+
+function getMealValForMonth(memberId,monthKey,day,time){
+  const k=`${monthKey}-${String(day).padStart(2,'0')}-${time}`;
+  if(!S.meals[k]) return 0;
+  return S.meals[k][memberId]||0;
+}
+
+function onMealChange(inp,memberId,day,time,monthKey){
+  const v=Math.max(0,Math.min(9,parseInt(inp.value)||0));
+  inp.value=v||'';
+  inp.className=v?'has-val':'';
+  inp.style.color=v?'var(--success)':'var(--text)';
+  const k=`${monthKey}-${String(day).padStart(2,'0')}-${time}`;
+  if(!S.meals[k]) S.meals[k]={};
+  if(v) S.meals[k][memberId]=v; else delete S.meals[k][memberId];
+  save();
+  // live update totals by re-rendering (debounced)
+  clearTimeout(inp._t);
+  inp._t=setTimeout(()=>renderSheet(),400);
+}
+
+// ========== BAZAAR ==========
+function addBazItem(){
+  const c=document.getElementById('baz-items');
+  const d=document.createElement('div');
+  d.className='item-row';
+  d.innerHTML=`<input type="text" placeholder="Item name (e.g. Rice, Fish)">
+    <input type="number" placeholder="Cost (Tk)" min="0" oninput="calcBazTotal()">
+    <button class="del-icon" onclick="this.parentElement.remove();calcBazTotal()">✕</button>`;
+  c.appendChild(d);
+}
+function calcBazTotal(){
+  let t=0;
+  document.querySelectorAll('#baz-items .item-row input[type=number]').forEach(i=>t+=parseFloat(i.value)||0);
+  document.getElementById('baz-total').textContent='৳ '+t.toFixed(0);
+  return t;
+}
+function clearBazForm(){
+  document.getElementById('baz-items').innerHTML='';
+  addBazItem(); calcBazTotal();
+}
+function saveBazaar(){
+  const date=document.getElementById('baz-date').value;
+  const time=document.getElementById('baz-time').value;
+  if(!date){toast('⚠️ Select a date');return;}
+  const items=[];let total=0;
+  document.querySelectorAll('#baz-items .item-row').forEach(r=>{
+    const ins=r.querySelectorAll('input');
+    const name=ins[0].value.trim();const cost=parseFloat(ins[1].value)||0;
+    if(name||cost){items.push({name:name||'Item',cost});total+=cost;}
+  });
+  if(!items.length||total===0){toast('⚠️ Add at least one item with cost');return;}
+  S.bazaar.push({id:Date.now(),date,time,items,total});
+  save(); clearBazForm(); renderBazHistory(); renderSheet();
+  toast('✓ Bazaar entry saved!');
+}
+function delBaz(id){
+  S.bazaar=S.bazaar.filter(b=>b.id!==id);
+  save(); renderBazHistory(); renderSheet();
+  toast('Entry deleted');
+}
+function renderBazPage(){
+  if(!document.getElementById('baz-date').value) document.getElementById('baz-date').value=todayStr();
+  if(!document.getElementById('baz-items').children.length) addBazItem();
+  renderBazHistory();
+}
+function renderBazHistory(){
+  const el=document.getElementById('baz-history');
+  const sorted=[...S.bazaar].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  if(!sorted.length){el.innerHTML='<div class="empty">No bazaar entries yet.</div>';return;}
+  let h='<table class="simple"><thead><tr><th>Date</th><th>Meal</th><th>Items</th><th>Total</th><th></th></tr></thead><tbody>';
+  sorted.forEach(b=>{
+    const items=b.items.map(i=>`${i.name} ৳${i.cost}`).join(', ');
+    h+=`<tr><td>${fmtDate(b.date)}</td>
+      <td><span class="badge ${b.time==='lunch'?'bw':'bb'}">${b.time==='lunch'?'দুপুর':'রাত'}</span></td>
+      <td style="color:var(--muted);font-size:12px">${items}</td>
+      <td><span class="badge bb">৳${b.total}</span></td>
+      <td><button class="del-icon" onclick="delBaz(${b.id})">✕</button></td></tr>`;
+  });
+  h+='</tbody></table>'; el.innerHTML=h;
+}
+
+// ========== DEPOSIT ==========
+function renderDepPage(){
+  const sel=document.getElementById('dep-mem');
+  sel.innerHTML=S.members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  if(!document.getElementById('dep-date').value) document.getElementById('dep-date').value=todayStr();
+  renderDepHistory();
+}
+function saveDeposit(){
+  const mid=parseInt(document.getElementById('dep-mem').value);
+  const amt=parseFloat(document.getElementById('dep-amt').value)||0;
+  const date=document.getElementById('dep-date').value;
+  const note=document.getElementById('dep-note').value.trim();
+  if(!mid){toast('⚠️ Select a member');return;}
+  if(amt<=0){toast('⚠️ Enter a valid amount');return;}
+  if(!date){toast('⚠️ Select a date');return;}
+  S.deposits.push({id:Date.now(),mid,amt,date,note});
+  save(); renderDepHistory(); renderSheet();
+  document.getElementById('dep-amt').value='';
+  document.getElementById('dep-note').value='';
+  toast('✓ Deposit saved!');
+}
+function delDep(id){
+  S.deposits=S.deposits.filter(d=>d.id!==id);
+  save(); renderDepHistory(); renderSheet();
+  toast('Deposit deleted');
+}
+function renderDepHistory(){
+  const el=document.getElementById('dep-history');
+  const sorted=[...S.deposits].sort((a,b)=>b.date.localeCompare(a.date));
+  if(!sorted.length){el.innerHTML='<div class="empty">No deposits yet.</div>';return;}
+  let h='<table class="simple"><thead><tr><th>Date</th><th>Member</th><th>Amount</th><th>Note</th><th></th></tr></thead><tbody>';
+  sorted.forEach(d=>{
+    const mem=S.members.find(m=>m.id===d.mid);
+    h+=`<tr><td>${fmtDate(d.date)}</td><td><b>${mem?mem.name:'?'}</b></td>
+      <td><span class="badge bg">৳${d.amt}</span></td>
+      <td style="color:var(--muted);font-size:12px">${d.note||'—'}</td>
+      <td><button class="del-icon" onclick="delDep(${d.id})">✕</button></td></tr>`;
+  });
+  h+='</tbody></table>'; el.innerHTML=h;
+}
+
+// ========== SUMMARY ==========
+function renderSummary(){
+  const mk=S.monthKey;
+  const days=daysInMonth(mk);
+  const bazByDayTime={};
+  S.bazaar.forEach(b=>{
+    if(!b.date.startsWith(mk)) return;
+    const day=parseInt(b.date.split('-')[2]);
+    const k=`${day}-${b.time}`;
+    bazByDayTime[k]=(bazByDayTime[k]||0)+b.total;
+  });
+  const slotMeals={};
+  for(let d=1;d<=days;d++){
+    ['lunch','dinner'].forEach(t=>{
+      let tot=0;
+      S.members.forEach(m=>{ tot+=getMealValForMonth(m.id,mk,d,t); });
+      slotMeals[`${d}-${t}`]=tot;
+    });
+  }
+  const memberData={};
+  S.members.forEach(m=>{
+    memberData[m.id]={totalMeals:0,expense:0,deposit:S.deposits.filter(d=>d.mid===m.id).reduce((a,d)=>a+d.amt,0)};
+  });
+  for(let d=1;d<=days;d++){
+    ['lunch','dinner'].forEach(t=>{
+      const cost=bazByDayTime[`${d}-${t}`]||0;
+      const slotTotal=slotMeals[`${d}-${t}`];
+      const rate=slotTotal>0?cost/slotTotal:0;
+      S.members.forEach(m=>{
+        const v=getMealValForMonth(m.id,mk,d,t);
+        memberData[m.id].totalMeals+=v;
+        memberData[m.id].expense+=v*rate;
+      });
+    });
+  }
+  S.members.forEach(m=>{ memberData[m.id].balance=memberData[m.id].deposit-memberData[m.id].expense; });
+
+  const totalMarket=S.bazaar.filter(b=>b.date.startsWith(mk)).reduce((a,b)=>a+b.total,0);
+  const totalDeposit=S.members.reduce((a,m)=>a+memberData[m.id].deposit,0);
+  const totalMeals=S.members.reduce((a,m)=>a+memberData[m.id].totalMeals,0);
+  const mealRate=totalMeals>0?totalMarket/totalMeals:0;
+  const diff=totalDeposit-totalMarket;
+
+  document.getElementById('sum-stats').innerHTML=`
+    <div class="stat"><div class="stat-lbl">Total Market Cost</div><div class="stat-val blue">৳${totalMarket.toFixed(0)}</div></div>
+    <div class="stat"><div class="stat-lbl">Total Deposit</div><div class="stat-val">${totalDeposit}</div></div>
+    <div class="stat"><div class="stat-lbl">Deposit Diff</div><div class="stat-val ${diff>=0?'green':'red'}">${diff>=0?'+':''}৳${diff.toFixed(0)}</div></div>
+    <div class="stat"><div class="stat-lbl">Total Meals</div><div class="stat-val">${totalMeals}</div></div>
+    <div class="stat"><div class="stat-lbl">Meal Rate</div><div class="stat-val warn">৳${mealRate.toFixed(2)}</div></div>
+  `;
+
+  // Individual
+  let h='<table class="simple"><thead><tr><th>Name</th><th>Total Meals</th><th>Expense (Tk)</th><th>Deposit (Tk)</th><th>Balance</th></tr></thead><tbody>';
+  S.members.forEach(m=>{
+    const md=memberData[m.id];
+    const pos=md.balance>=0;
+    h+=`<tr><td><b>${m.name}</b></td>
+      <td style="color:var(--muted)">${md.totalMeals}</td>
+      <td>৳${md.expense.toFixed(0)}</td>
+      <td>৳${md.deposit}</td>
+      <td><span class="badge ${pos?'bg':'br'}">${pos?'▲ পাবে':'▼ দেবে'} ৳${Math.abs(md.balance).toFixed(0)}</span></td></tr>`;
+  });
+  h+='</tbody></table>';
+  document.getElementById('sum-individual').innerHTML=h;
+
+  // Settlement
+  const payers=S.members.filter(m=>memberData[m.id].balance<0).map(m=>({name:m.name,amt:Math.abs(memberData[m.id].balance)})).sort((a,b)=>b.amt-a.amt);
+  const receivers=S.members.filter(m=>memberData[m.id].balance>0).map(m=>({name:m.name,amt:memberData[m.id].balance})).sort((a,b)=>b.amt-a.amt);
+  const el2=document.getElementById('sum-settle');
+  if(!payers.length&&!receivers.length){
+    el2.innerHTML='<div class="empty">🎉 সবকিছু সমান! কেউ কাউকে কিছু দিতে হবে না।</div>';
+  } else {
+    let sh='';
+    if(payers.length){
+      sh+='<div style="margin-bottom:10px"><div style="font-size:12px;font-weight:700;color:var(--danger);margin-bottom:6px;text-transform:uppercase">🔴 যারা দেবে</div>';
+      payers.forEach(p=>{ sh+=`<div style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--dbg);border-radius:7px;margin-bottom:5px"><span style="font-weight:600">${p.name}</span><span style="font-weight:700;color:var(--danger)">৳${p.amt.toFixed(0)} দেবে</span></div>`; });
+      sh+='</div>';
+    }
+    if(receivers.length){
+      sh+='<div><div style="font-size:12px;font-weight:700;color:var(--success);margin-bottom:6px;text-transform:uppercase">🟢 যারা পাবে</div>';
+      receivers.forEach(r=>{ sh+=`<div style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--sbg);border-radius:7px;margin-bottom:5px"><span style="font-weight:600">${r.name}</span><span style="font-weight:700;color:var(--success)">৳${r.amt.toFixed(0)} পাবে</span></div>`; });
+      sh+='</div>';
+    }
+    el2.innerHTML=sh;
+  }
+}
+
+// ========== NEW MONTH ==========
+function showNewMonth(){ document.getElementById('nm-overlay').style.display='flex'; }
+function doNewMonth(){
+  const members=S.members;
+  S=fresh(mkKey());
+  S.members=members;
+  save(); closeModal('nm-overlay'); updateMonthLabel();
+  gotoTab('sheet');
+  toast('✓ New month started!');
+}
+
+// ========== EXPORT ==========
+function exportCSV(){
+  const mk=document.getElementById('sheet-month-sel').value||S.monthKey;
+  const days=daysInMonth(mk);
+  let csv=`Mess Manager Pro - ${mkLabel(mk)}\n\nMeal Sheet\nMember,`;
+  for(let d=1;d<=days;d++) csv+=`${d}-L,${d}-D,`;
+  csv+='Total Lunch,Total Dinner,Total Meals,Expense (Tk),Deposit (Tk),Balance (Tk)\n';
+
+  const bazByDayTime={};
+  S.bazaar.forEach(b=>{
+    if(!b.date.startsWith(mk)) return;
+    const day=parseInt(b.date.split('-')[2]);
+    const k=`${day}-${b.time}`;
+    bazByDayTime[k]=(bazByDayTime[k]||0)+b.total;
+  });
+  const slotMeals={};
+  for(let d=1;d<=days;d++){
+    ['lunch','dinner'].forEach(t=>{
+      let tot=0; S.members.forEach(m=>{ tot+=getMealValForMonth(m.id,mk,d,t); });
+      slotMeals[`${d}-${t}`]=tot;
+    });
+  }
+  S.members.forEach(m=>{
+    let row=m.name+',';
+    let lm=0,dm=0,exp=0;
+    for(let d=1;d<=days;d++){
+      ['lunch','dinner'].forEach(t=>{
+        const v=getMealValForMonth(m.id,mk,d,t);
+        const cost=bazByDayTime[`${d}-${t}`]||0;
+        const st=slotMeals[`${d}-${t}`];
+        const rate=st>0?cost/st:0;
+        row+=v+',';
+        if(t==='lunch') lm+=v; else dm+=v;
+        exp+=v*rate;
+      });
+    }
+    const dep=S.deposits.filter(d=>d.mid===m.id).reduce((a,d)=>a+d.amt,0);
+    const bal=dep-exp;
+    csv+=row+lm+','+dm+','+(lm+dm)+','+exp.toFixed(0)+','+dep+','+bal.toFixed(0)+'\n';
+  });
+  csv+='\nBazaar Entries\nDate,Meal,Items,Total\n';
+  S.bazaar.filter(b=>b.date.startsWith(mk)).sort((a,b)=>a.date.localeCompare(b.date)).forEach(b=>{
+    csv+=`${b.date},${b.time},"${b.items.map(i=>i.name+':'+i.cost).join('|')}",${b.total}\n`;
+  });
+  csv+='\nDeposits\nDate,Member,Amount,Note\n';
+  S.deposits.sort((a,b)=>a.date.localeCompare(b.date)).forEach(d=>{
+    const mem=S.members.find(m=>m.id===d.mid);
+    csv+=`${d.date},${mem?mem.name:'?'},${d.amt},"${d.note||''}"\n`;
+  });
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`mess-${mk}.csv`;
+  a.click();
+  toast('✓ CSV exported!');
+}
+
+// ========== INIT ==========
+updateMonthLabel();
+renderSheet();
+</script>
+</body>
+</html>
